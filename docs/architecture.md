@@ -30,20 +30,22 @@ OctoFit Tracker is a three-tier application for a school fitness program. The st
 
 Record your plan here before editing code.
 
-- Presentation tier decision:
-- Logic tier decision:
-- Data tier decision:
-- Activity tracking approach:
-- Team management approach:
-- Leaderboard approach:
-- Workout suggestions approach:
+- **Presentation tier:** Keep React pages/components focused on rendering and user interaction. Fetch API data through the shared `getJson` client, use relative `/api` paths through the Vite proxy, and expose accessible loading, empty, and error states. Do not put persistence or scoring rules in the browser.
+- **Logic tier:** Keep Express route handlers thin; put validation, business rules, and queries in the backend service layer. Return deliberate 4xx responses for invalid or unknown input, including malformed/nonexistent IDs, and do not add authentication in this exercise.
+- **Data tier:** Use Mongoose models with required fields and appropriate defaults, including an empty default for team members. Store user/team relationships as ObjectId references. Keep seed data representative and make seeding idempotent without deleting or overwriting unrelated records.
+- **Activity tracking:** Accept `userId`, `teamId`, `type`, and positive `minutes`; validate ID shape and referenced records before writing. Store the references as `user` and `team`, compute `points` as one point per minute, and set `occurredAt` on the server when creating the record.
+- **Team management:** Require a non-empty `name` and a `mascot`; default `members` to an empty array and retain supplied member references. Return the created/listed team with its submitted name and mascot.
+- **Leaderboard:** Sum activity points by team, include teams with no activity at zero points, sort by total points descending with team name ascending as a deterministic tie-breaker, and assign 1-based ranks.
+- **Workout suggestions:** Look up the user by email and return 404 if none exists. Prefer a focus inferred from the user's latest activity, falling back to their fitness goal; return matching suggestions with a human-readable reason for the selected focus.
 
 ## Test plan
 
-Record the commands you run and what each failure means.
+Run tier tests in dependency order: data, API, then frontend. The observed baseline is:
 
-- Data-tier command: `npm run test:data --prefix octofit-tracker/backend`
-- API command: `npm run test:api --prefix octofit-tracker/backend`
-- Frontend command: `npm test --prefix octofit-tracker/frontend`
-- Backend build command: `npm run build --prefix octofit-tracker/backend`
-- Frontend build command: `npm run build --prefix octofit-tracker/frontend`
+- `npm run test:data --prefix octofit-tracker/backend` — **4 failed, 1 passed**. Failures mean model constraints/defaults do not satisfy the data contract; the seed/idempotency test passes.
+- `npm run test:api --prefix octofit-tracker/backend` — **4 failed**. Invalid activity/team requests currently return 501 instead of 4xx, the leaderboard returns no entries, and workout suggestions omit the explanatory reason.
+- `npm test --prefix octofit-tracker/frontend` — **15 failed**. The presentation contract is not implemented: API data is not rendered, the workout request is not made as expected, and loading, empty, and error states are missing.
+- `npm run build --prefix octofit-tracker/backend` — **not run for this baseline**. Run after changes; failures indicate TypeScript compilation errors.
+- `npm run build --prefix octofit-tracker/frontend` — **not run for this baseline**. Run after changes; failures indicate TypeScript or Vite production-build errors.
+
+The separate repository exercise validator, `node --test tests/exercise-validation.test.mjs`, is **38 passed, 4 failed** at baseline. The failures include the README Copy Exercise badge contract; the early metadata rejection also causes toolkit-ref and block-scalar validation cases to fail. Treat these as exercise-metadata/test-harness follow-up, not as OctoFit tier failures.
