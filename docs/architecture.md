@@ -36,7 +36,7 @@ Record your plan here before editing code.
 - Activity tracking approach: Accept `userId`, `teamId`, `type`, and positive `minutes`; validate ID shape and referenced records before writing. Store references as `user` and `team`, compute one point per minute, and set `occurredAt` on the server.
 - Team management approach: Require a non-empty `name` and a `mascot`; default `members` to an empty array and retain supplied member references. Preserve the submitted name and mascot in responses.
 - Leaderboard approach: Sum activity points by team, include teams with no activity at zero points, sort by total points descending, and assign 1-based ranks.
-- Workout suggestions approach: Look up the user by email and return 404 if none exists. Prefer a focus inferred from recent activity, falling back to the fitness goal; return matching suggestions with an explanatory reason.
+- Workout suggestions approach: Look up the user by email and return 404 if none exists. Use the latest activity: run, cycle, and walk suggest endurance; strength suggests strength. If the activity is unrecognized or has no matching workouts, use the fitness goal. Return matching suggestions with an explanatory reason, or an empty list if no workouts match.
 
 ## Test plan
 
