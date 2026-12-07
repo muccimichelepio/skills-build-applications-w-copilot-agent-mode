@@ -30,20 +30,20 @@ OctoFit Tracker is a three-tier application for a school fitness program. The st
 
 Record your plan here before editing code.
 
-- Presentation tier decision:
-- Logic tier decision:
-- Data tier decision:
-- Activity tracking approach:
-- Team management approach:
-- Leaderboard approach:
-- Workout suggestions approach:
+- Presentation tier decision: Keep React pages/components focused on rendering and user interaction. Fetch API data through the shared `getJson` client, use relative `/api` paths through the Vite proxy, and expose accessible loading, empty, and error states. The workout page displays suggestions for the seeded demo user `mona@example.com`.
+- Logic tier decision: Keep Express route handlers thin; put validation, business rules, and queries in the backend service layer. Return deliberate 4xx responses for invalid or unknown input, including malformed/nonexistent IDs. Do not add authentication.
+- Data tier decision: Use Mongoose models with required fields and appropriate defaults, including an empty default for team members. Store user/team relationships as ObjectId references. Keep seed data representative and idempotent without deleting unrelated records.
+- Activity tracking approach: Accept `userId`, `teamId`, `type`, and positive `minutes`; validate ID shape and referenced records before writing. Store references as `user` and `team`, compute one point per minute, and set `occurredAt` on the server.
+- Team management approach: Require a non-empty `name` and a `mascot`; default `members` to an empty array and retain supplied member references. Preserve the submitted name and mascot in responses.
+- Leaderboard approach: Sum activity points by team, include teams with no activity at zero points, sort by total points descending, and assign 1-based ranks.
+- Workout suggestions approach: Look up the user by email and return 404 if none exists. Use the latest activity: run, cycle, and walk suggest endurance; strength suggests strength. If the activity is unrecognized or has no matching workouts, use the fitness goal. Return matching suggestions with an explanatory reason, or an empty list if no workouts match.
 
 ## Test plan
 
 Record the commands you run and what each failure means.
 
-- Data-tier command: `npm run test:data --prefix octofit-tracker/backend`
-- API command: `npm run test:api --prefix octofit-tracker/backend`
-- Frontend command: `npm test --prefix octofit-tracker/frontend`
-- Backend build command: `npm run build --prefix octofit-tracker/backend`
-- Frontend build command: `npm run build --prefix octofit-tracker/frontend`
+- Data-tier command: `npm run test:data --prefix octofit-tracker/backend` — Baseline: 4 failed, 1 passed. Failures indicate missing model constraints; seed/idempotency passes.
+- API command: `npm run test:api --prefix octofit-tracker/backend` — Baseline: 4 failed. Invalid requests return 501 instead of 4xx, leaderboard results are empty, and workout suggestions lack a reason.
+- Frontend command: `npm test --prefix octofit-tracker/frontend` — Baseline: 15 failed. API data rendering and the loading, empty, and error states do not meet the presentation contract.
+- Backend build command: `npm run build --prefix octofit-tracker/backend` — Not run at baseline; run after changes. Failures indicate TypeScript compilation errors.
+- Frontend build command: `npm run build --prefix octofit-tracker/frontend` — Not run at baseline; run after changes. Failures indicate TypeScript or Vite build errors.
